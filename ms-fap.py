@@ -1,9 +1,5 @@
 import numpy as np
-try:
-    from pyscipopt import Model
-    HAS_SCIP = True
-except ImportError:
-    HAS_SCIP = False
+from pyscipopt import Model
 
 DEMANDS = {
   "P1": [8, 25, 8, 8, 8, 15, 18, 52, 77, 28, 13, 15, 31, 15, 36, 57, 28, 8, 10, 13, 8],
