@@ -1,68 +1,41 @@
 import numpy as np
 from pyscipopt import Model
+from instances import DEMANDS, REUSE_DISTANCES, AXIAL_COORDS, AVAILABLE_INSTANCES, SMALL_DEMANDS, SMALL_REUSE_DISTANCES, SMALL_AXIAL_COORDS
 
-DEMANDS = {
-  "P1": [8, 25, 8, 8, 8, 15, 18, 52, 77, 28, 13, 15, 31, 15, 36, 57, 28, 8, 10, 13, 8],
-  "P2": [8, 25, 8, 8, 8, 15, 18, 52, 77, 28, 13, 15, 31, 15, 36, 57, 28, 8, 10, 13, 8],
-  "P3": [5, 5, 5, 8, 12, 25, 30, 25, 30, 40, 40, 45, 20, 30, 25, 15, 15, 30, 20, 20, 25],
-  "P4": [5, 5, 5, 8, 12, 25, 30, 25, 30, 40, 40, 45, 20, 30, 25, 15, 15, 30, 20, 20, 25],
-  "P5": [20] * 21,
-  "P6": [20] * 21,
-  "P7": [16, 50, 16, 16, 16, 30, 36, 104, 154, 56, 26, 30, 62, 30, 72, 114, 56, 16, 20, 26, 16],
-  "P8": [8, 25, 8, 8, 8, 15, 18, 52, 77, 28, 13, 15, 31, 15, 36, 57, 28, 8, 10, 13, 8],
-  "P9": [32, 100, 32, 32, 32, 60, 72, 208, 308, 112, 52, 60, 124, 60, 144, 228, 112, 32, 40, 52, 32],
-}
-
-REUSE_DISTANCES = {
-  "P1": [2 * np.sqrt(3), np.sqrt(3), 1, 1, 1, 0],
-  "P2": [np.sqrt(7), np.sqrt(3), 1, 1, 1, 0],
-  "P3": [2 * np.sqrt(3), np.sqrt(3), 1, 1, 1, 0],
-  "P4": [np.sqrt(7), np.sqrt(3), 1, 1, 1, 0],
-  "P5": [2 * np.sqrt(3), np.sqrt(3), 1, 1, 1, 0],
-  "P6": [np.sqrt(7), np.sqrt(3), 1, 1, 1, 0],
-  "P7": [2 * np.sqrt(3), np.sqrt(3), 1, 1, 1, 0],
-  "P8": [2 * np.sqrt(3), 2, 1, 1, 1, 0],
-  "P9": [2 * np.sqrt(3), np.sqrt(3), 1, 1, 1, 0],
-}
-
-# Definição das coordenadas axiais (q,r) das células da grade hexagonal proposta pelo modelo "Philadelphia Minimum Span Instances"
-# A ordem de definição de cada célula corresponde ao desenho do layout hexagonal da rede.
-AXIAL_COORDS = {
-  # Linha 1 (5 células: 1, 2, 3, 4, 5)
-  1: (0, 0), 2: (1, 0), 3: (2, 0), 4: (3, 0), 5: (4, 0),
-  # Linha 2 (7 células: 6, 7, 8, 9, 10, 11, 12)
-  6: (-2, 1), 7: (-1, 1), 8: (0, 1), 9: (1, 1), 10: (2, 1), 11: (3, 1), 12: (4, 1),
-  # Linha 3 (6 células: 13, 14, 15, 16, 17, 18)
-  13: (-3, 2), 14: (-2, 2), 15: (-1, 2), 16: (0, 2), 17: (1, 2), 18: (2, 2),
-  # Linha 4 (3 células: 19, 20, 21)
-  19: (-1, 3), 20: (0, 3), 21: (1, 3)
-}
-
-def get_distance_matrix(reuse_distances):
-  num_cells = 21
+def get_distance_matrix(num_cells, reuse_distances, axial_coords):
   delta = np.zeros((num_cells, num_cells), dtype=int)
-  fix = 1e-5
+
+  # (d_0, d_1, d_2, d_3, d_4, d_5) = (2*sqrt{3}, sqrt{3}, 1, 1, 1, 0) e k = 5
+  # T_{vw} = T^{j-1} sempre que d_j <= d_{vw} < d_{j-1}, j pertencente a {1, ..., k}
+  # T{x} = {0, ..., x}
+  # |f_v - f_w| >= |T{x}| = j
+  d_0 = reuse_distances[0]
+  d_1 = reuse_distances[1]
+  d_2 = reuse_distances[2]
 
   for i in range(1, num_cells + 1):
     for j in range(1, num_cells + 1):
       if i == j:  # Restrição Co-celular na mesma torre: |f_v - f_w| >= 5
         delta[i - 1, j - 1] = 5
       else:
-        q1, r1 = AXIAL_COORDS[i]
-        q2, r2 = AXIAL_COORDS[j]
+        q1, r1 = axial_coords[i]
+        q2, r2 = axial_coords[j]
         dq, dr = q1 - q2, r1 - r2
 
         # Distância euclidiana entre células hexagonais em coordenadas axiais
+        # Normalizadas pelo raio do hexágono
         dist = np.sqrt(3) * np.sqrt(dq**2 + dr**2 + dq * dr)
 
-        if dist < reuse_distances[0] + fix:  # 1º Anel de Vizinhos (Canais Adjacentes): |f_v - f_w| >= 2
+        if d_2 <= dist < d_1:  # 1º Anel de Vizinhos (Canais Adjacentes): |f_v - f_w| >= 2
           delta[i - 1, j - 1] = 2
-        elif dist < reuse_distances[1] - fix:  # 2º e 3º Anéis (Co-canal): |f_v - f_w| >= 1
+        elif d_1 <= dist < d_0:  # 2º e 3º Anéis (Co-canal): |f_v - f_w| >= 1
           delta[i - 1, j - 1] = 1
         else:  # Reuso Livre: dist >= d_0
           delta[i - 1, j - 1] = 0
 
   return delta
+
+
 
 def build_ms_fap_scip(demand, delta_matrix, f_max=1000):
   num_cells = len(demand)
@@ -117,34 +90,74 @@ def build_ms_fap_scip(demand, delta_matrix, f_max=1000):
   # Função Objetivo: minimizar o Span
   model.setObjective(z_max, "minimize")
 
-  return model, z_max
+  return model, z_max, x
+
+
+
+def get_used_frequencies(model, num_cells, x, f_max):
+  used_freq = {}
+
+  for i in range(num_cells):
+    used_freq[i + 1] = [f for f in range(1, f_max + 1) if model.getVal(x[i, f]) > 0.5]
+
+  return used_freq
+
+
 
 if __name__ == "__main__":
   print("* SOLVER MS-FAP - BENCHMARK FILADÉLFIA *")
 
-  # Define a instância a ser utilizada no teste \
-  # Por padrão, escolhe-se a instância P5 por ser mais homogênea em termos de demanda
-  instance_name = "P5"
-  demand = DEMANDS[instance_name]
-  reuse_distances = REUSE_DISTANCES[instance_name]
+  # Define a instância a ser utilizada no teste
+  print(f"Disponível: {', '.join(AVAILABLE_INSTANCES)}")
+
+  instance_name = input("\nEscolha a instância: ")
+  max_time = input("Limite de tempo (em segundos): ")
+  f_max_est = int(input("Estimativa inicial de span: "))
+
+  demand = []
+  reuse_distances = []
+  axial_coords = {}
+
+  if instance_name in DEMANDS:
+    demand = DEMANDS[instance_name]
+    reuse_distances = REUSE_DISTANCES[instance_name]
+    axial_coords = AXIAL_COORDS
+  elif instance_name in SMALL_DEMANDS:
+    demand = SMALL_DEMANDS[instance_name]
+    reuse_distances = SMALL_REUSE_DISTANCES[instance_name]
+    axial_coords = SMALL_AXIAL_COORDS
+  else:
+    raise ValueError(f"Instância desconhecida: {instance_name}")
 
   # Gerar matriz de separação com base nas distâncias de reuso
-  delta_matrix = get_distance_matrix(reuse_distances)
+  delta_matrix = get_distance_matrix(len(demand), reuse_distances, axial_coords)
   print(f"Instância Selecionada: {instance_name}")
   print(f"Total de frequências a alocar: {sum(demand)} canais")
   print(f"Dimensão da Matriz de Separação: {delta_matrix.shape}")
+  print("Matriz de Separação (delta):")
+  print(delta_matrix)
 
-  # Estimativa inicial do limite superior do span para P5 (sabemos que o ótimo conhecido é 239)
-  f_max_est = 260
   print(f"\nConstruindo o modelo PLI no SCIP (f_max = {f_max_est})...")
-  model, z_max = build_ms_fap_scip(demand, delta_matrix, f_max=f_max_est)
+  model, z_max, x = build_ms_fap_scip(demand, delta_matrix, f_max=f_max_est)
+
+  if max_time.strip() and int(max_time) > 0:
+    model.setParam("limits/time", max_time)
 
   print("Iniciando a otimização no SCIP...\n")
   model.optimize()
   status = model.getStatus()
   print(f"\nStatus Final da Solução: {status.upper()}")
 
-  if status == "optimal":
+  used_freq = get_used_frequencies(model, len(demand), x, f_max_est)
+
+  if status in ["optimal", "timelimit"]:
     best_span = model.getVal(z_max)
+    lower_bound = model.getLowerbound()
+    upper_bound = model.getUpperbound()
+    print(f"Lower bound encontrado (lb): {lower_bound}")
+    print(f"Upper bound encontrado (ub): {upper_bound}")
     print(f"Menor Span Encontrado (z_max): {int(best_span)}")
-    print(f"Frequências Utilizadas: {[f for f in range(1, f_max_est + 1) if model.getVal(f'y_{f}') > 0]}")
+    print("Frequências Utilizadas:")
+
+    for i in range(1, len(demand) + 1):
+      print(f"  Célula {i}: {used_freq[i]}")

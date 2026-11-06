@@ -1,0 +1,25 @@
+# Relatório da Primeira Implementação
+
+## Introdução
+
+Essa primeira implementação foi feita em cima das instâncias disponíveis pelo modelo [Filadélfia](https://fap.zib.de/problems/Philadelphia/)
+
+## Resultados obtidos
+
+> https://docs.google.com/spreadsheets/d/1neWgwrWJlCxnXdPmBijSV10KhglU7nBhi6bKbeCsbl4/edit?gid=0#gid=0
+
+## Problemas encontrados e propostas de melhoria
+
+### Desafios:
+
+1) Entendimento dos conceitos iniciais do artigo: estrututura hexagonal, distâncias de reuso e conjuntos proibidos, etc.
+2) Adaptação do problema para a programação: grade hexagonal, por exemplo;
+3) Solução muito lenta e, consequentemente, lower bounds e upper bounds muito distantes dos relatados
+na bibliografia disponível -> matriz de distâncias não correspondia com as dos problemas exibidos pelo Filadélfia;
+4) Tratamento dos intervalos de distância de reuso;
+
+### Propostas de melhoria:
+
+1) Refazer as formulações do problema;
+2) Diminuir a frequência máxima estimada;
+3) Aperfeiçoar os intervalos de distância de reuso;
