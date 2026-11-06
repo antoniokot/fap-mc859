@@ -4,6 +4,18 @@
 
 Essa primeira implementação foi feita em cima das instâncias disponíveis pelo modelo [Filadélfia](https://fap.zib.de/problems/Philadelphia/)
 
+## Comparação entre Coloração Clássica e MS-FAP
+
+- V = células (vértices);
+- Existe aresta (u,v) ∈ E sempre que delta_matrix[u,v] > 0 (há conflito de interferência);
+- O peso w(u,v) = delta_matrix[u,v] é a separação mínima exigida entre as frequências de u e v
+
+| Coloração Clássica | MS-FAP |
+| :--- | :---: |
+|  1 cor por vértice  | m(v) frequências por célula (multicoloração) |
+| Vértices adjacentes devem ter cores diferentes | Vértices adjacentes -> abs(f - g) >= d_uv (T-Coloring) |
+| Minimizar o número de cores | Minimizar z_max = maior frequência usada |
+
 ## Resultados obtidos
 
 > https://docs.google.com/spreadsheets/d/1neWgwrWJlCxnXdPmBijSV10KhglU7nBhi6bKbeCsbl4/edit?gid=0#gid=0
