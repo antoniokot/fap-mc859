@@ -24,14 +24,16 @@ O projeto usa Python 3 e as seguintes bibliotecas:
 
 - [`numpy`](https://numpy.org/);
 - [`PySCIPOpt`](https://github.com/scipopt/PySCIPOpt);
-- [SCIP](https://www.scipopt.org/).
+- [SCIP](https://www.scipopt.org/);
+- [`pandas`](https://pandas.pydata.org/) e [`matplotlib`](https://matplotlib.org/) --
+  usadas só por `plot_benchmark_results.py`, não pelos demais arquivos executáveis.
 
 Recomenda-se criar um ambiente virtual antes de instalar as dependências:
 
 ```bash
 python3 -m venv venv
 source venv/bin/activate
-pip install numpy pyscipopt
+pip install numpy pyscipopt pandas matplotlib
 ```
 
 A instalação do `pyscipopt` requer que o SCIP esteja disponível no sistema.
@@ -65,8 +67,6 @@ Todos os comandos abaixo devem ser rodados a partir da raiz do repositório.
 
   Em todos os casos, o nome da instância deve ser um dos listados em `AVAILABLE_INSTANCES` (`instances.py`): as pequenas `SP1`-`SP4`, as intermediárias `MP1`-`MP2` ou as grandes `P1`-`P9`.
 
-
-
 - **Coleta de métricas (`benchmark_metrics.py`)**: roda uma ou mais formulações sobre uma
   ou mais instâncias e grava os resultados em `summary.csv` (métricas agregadas) e
   `history_<formulação>_<instância>.csv` (evolução de dual/primal bound ao longo do tempo). Diferente dos três arquivos acima, não é interativo: os parâmetros são passados por linha de comando.
@@ -84,3 +84,19 @@ Todos os comandos abaixo devem ser rodados a partir da raiz do repositório.
   - `--formulations`: quais formulações rodar (`padrao`, `giortzis_turner`);
   - `--time-limit`: limite de tempo (segundos) para as formulações de PLI;
   - `--output-dir`: pasta onde salvar os CSVs de saída.
+
+- **Geração dos gráficos (`plot_benchmark_results.py`)**: lê `summary.csv` e os
+  `history_*.csv` gerados por `benchmark_metrics.py` e produz os gráficos em `figures/`
+  (convergência de limitantes, tamanho do modelo, gap no limite de tempo, escalabilidade,
+  tempo de execução, melhores limitantes por instância e comparação com os spans
+  publicados por Aardal et al., quando houver dados o suficiente para cada um). Também não é interativo.
+
+  ```bash
+  python3 plot_benchmark_results.py --results-dir benchmark_results --figures-dir figures
+  ```
+
+  Principais opções:
+
+  - `--results-dir`: pasta com `summary.csv`/`history_*.csv` (a mesma passada como
+    `--output-dir` para `benchmark_metrics.py`);
+  - `--figures-dir`: pasta onde salvar os `.png` gerados.
