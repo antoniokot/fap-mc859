@@ -1,4 +1,4 @@
-# Relatório da Primeira Implementação
+# MS-FAP - Minimum Span Frequency Assignment Problem
 
 ## Introdução
 
@@ -16,22 +16,71 @@ Essa primeira implementação foi feita em cima das instâncias disponíveis pel
 | Vértices adjacentes devem ter cores diferentes | Vértices adjacentes -> abs(f - g) >= d_uv (T-Coloring) |
 | Minimizar o número de cores | Minimizar z_max = maior frequência usada |
 
-## Resultados obtidos
+## Como rodar
 
-> https://docs.google.com/spreadsheets/d/1neWgwrWJlCxnXdPmBijSV10KhglU7nBhi6bKbeCsbl4/edit?gid=0#gid=0
+### Dependências
 
-## Problemas encontrados e propostas de melhoria
+O projeto usa Python 3 e as seguintes bibliotecas:
 
-### Desafios:
+- [`numpy`](https://numpy.org/);
+- [`PySCIPOpt`](https://github.com/scipopt/PySCIPOpt);
+- [SCIP](https://www.scipopt.org/).
 
-1) Entendimento dos conceitos iniciais do artigo: estrututura hexagonal, distâncias de reuso e conjuntos proibidos, etc.
-2) Adaptação do problema para a programação: grade hexagonal, por exemplo;
-3) Solução muito lenta e, consequentemente, lower bounds e upper bounds muito distantes dos relatados
-na bibliografia disponível -> matriz de distâncias não correspondia com as dos problemas exibidos pelo Filadélfia;
-4) Tratamento dos intervalos de distância de reuso;
+Recomenda-se criar um ambiente virtual antes de instalar as dependências:
 
-### Propostas de melhoria:
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install numpy pyscipopt
+```
 
-1) Refazer as formulações do problema;
-2) Diminuir a frequência máxima estimada;
-3) Aperfeiçoar os intervalos de distância de reuso;
+A instalação do `pyscipopt` requer que o SCIP esteja disponível no sistema.
+
+### Arquivos executáveis
+
+Todos os comandos abaixo devem ser rodados a partir da raiz do repositório.
+
+- **Formulação padrão de PLI (`ms-fap.py`)**: implementa o modelo baseado na variável
+  `z_max`. É interativo: pede o nome da instância, o limite de tempo (em segundos) e uma
+  estimativa inicial de span.
+
+  ```bash
+  python3 ms-fap.py
+  ```
+
+- **Formulação de Giortzis \& Turner (`ms-fap-giortzis-turner.py`)**: implementa o modelo
+  alternativo, baseado nas variáveis binárias `u_f`, com heurística construtiva e warm start
+  automáticos. Também é interativo: pede o nome da instância e o limite de tempo.
+
+  ```bash
+  python3 ms-fap-giortzis-turner.py
+  ```
+
+- **Força bruta (`brute-force-ms-fap.py`)**: resolve o MS-FAP por backtracking simples, sem
+  depender do SCIP. Também é interativo: pede o nome da instância.
+
+  ```bash
+  python3 brute-force-ms-fap.py
+  ```
+
+  Em todos os casos, o nome da instância deve ser um dos listados em `AVAILABLE_INSTANCES` (`instances.py`): as pequenas `SP1`-`SP4`, as intermediárias `MP1`-`MP2` ou as grandes `P1`-`P9`.
+
+
+
+- **Coleta de métricas (`benchmark_metrics.py`)**: roda uma ou mais formulações sobre uma
+  ou mais instâncias e grava os resultados em `summary.csv` (métricas agregadas) e
+  `history_<formulação>_<instância>.csv` (evolução de dual/primal bound ao longo do tempo). Diferente dos três arquivos acima, não é interativo: os parâmetros são passados por linha de comando.
+
+  ```bash
+  python3 benchmark_metrics.py --instances SP1 MP1 MP2 \
+    --formulations padrao giortzis_turner \
+    --time-limit 900 \
+    --output-dir benchmark_results
+  ```
+
+  Principais opções (veja `python3 benchmark_metrics.py --help` para a lista completa):
+
+  - `--instances`: uma ou mais instâncias (ex.: `SP1 MP1 P5`);
+  - `--formulations`: quais formulações rodar (`padrao`, `giortzis_turner`);
+  - `--time-limit`: limite de tempo (segundos) para as formulações de PLI;
+  - `--output-dir`: pasta onde salvar os CSVs de saída.

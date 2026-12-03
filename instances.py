@@ -50,6 +50,18 @@ AXIAL_COORDS = {
   19: (-1, 3), 20: (0, 3), 21: (1, 3)
 }
 
+MEDIUM_DEMANDS = {
+  "MP1": [5] * 14,
+  "MP2": [3] * 14,
+}
+
+MEDIUM_REUSE_DISTANCES = {
+  "MP1": [2 * np.sqrt(3), np.sqrt(3), 1, 1, 1, 0],
+  "MP2": [np.sqrt(7), np.sqrt(3), 1, 1, 1, 0],
+}
+
+MEDIUM_AXIAL_COORDS = {k: v for k, v in AXIAL_COORDS.items() if k <= 14}
+
 # Instâncias pequenas para testes rápidos
 SMALL_DEMANDS = {
   "SP1": [5] * 7,
@@ -71,4 +83,14 @@ SMALL_AXIAL_COORDS = {
   6: (-1, 2), 7: (0, 2)
 }
 
-AVAILABLE_INSTANCES = list(DEMANDS.keys()) + list(SMALL_DEMANDS.keys())
+AVAILABLE_INSTANCES = list(DEMANDS.keys()) + list(MEDIUM_DEMANDS.keys()) + list(SMALL_DEMANDS.keys())
+
+
+def load_instance(instance_name):
+  if instance_name in DEMANDS:
+    return DEMANDS[instance_name], REUSE_DISTANCES[instance_name], AXIAL_COORDS
+  if instance_name in MEDIUM_DEMANDS:
+    return MEDIUM_DEMANDS[instance_name], MEDIUM_REUSE_DISTANCES[instance_name], MEDIUM_AXIAL_COORDS
+  if instance_name in SMALL_DEMANDS:
+    return SMALL_DEMANDS[instance_name], SMALL_REUSE_DISTANCES[instance_name], SMALL_AXIAL_COORDS
+  raise ValueError(f"Instância desconhecida: {instance_name}")
