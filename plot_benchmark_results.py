@@ -6,7 +6,6 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 
-# Tabela 2, Aardal et al. (2001) -- ver seção "Bibliografia / Referências" do CLAUDE.md.
 PUBLISHED_OPTIMA = {
   "P1": 426, "P2": 426, "P3": 257, "P4": 252, "P5": 239,
   "P6": 177, "P7": 855, "P8": 524, "P9": 1713,
@@ -50,32 +49,14 @@ def _ordered_instances(df):
   sizes = df.dropna(subset=["num_cells"]).drop_duplicates("instance").set_index("instance")["num_cells"]
   return sorted(sizes.index, key=lambda name: (sizes[name], name))
 
-
-# Valor sentinela que o SCIP reporta para dual/primal bound antes da primeira solução
-# incumbente (±1e20, ver getDualbound()/getPrimalbound()). Não é um limitante de verdade --
-# plotá-lo faz o eixo Y inteiro ser dominado por esse valor, achatando o restante da curva
-# em uma linha reta perto de zero. Cada série (dual/primal) é filtrada separadamente, pois
-# uma pode já ter um valor válido enquanto a outra ainda está no sentinela (ex.: dual bound
-# já encontrado no nó raiz, mas nenhuma solução viável ainda).
 _BOUND_SENTINEL = 1e19
 
 
 def plot_convergence(results_dir, figures_dir, instances, df):
-  # Além do sentinela acima, o SCIP às vezes reporta, logo nos primeiros nós, um dual bound
-  # genuíno (não ±1e20) mas ainda muito frouxo -- ex.: -444 para a instância SP1, antes da
-  # relaxação linear da raiz estar de fato resolvida. Esse valor não é um bug nem um
-  # sentinela, mas também não é informativo: o limitante inferior trivial (trivial_lb,
-  # calculado sem o SCIP a partir da demanda e da separação co-celular) já é uma garantia
-  # válida mais forte. Por isso, qualquer dual bound reportado abaixo do limitante trivial é
-  # descartado do gráfico -- ele nunca é mais informativo do que o trivial, só mais antigo.
   trivial_lb_by_instance = (
     df.dropna(subset=["trivial_lb"]).drop_duplicates("instance").set_index("instance")["trivial_lb"]
   )
 
-  # Maior frequência comprovadamente ótima para a instância (menor max_frequency entre as
-  # execuções com status == "optimal"). Só existe uma linha de referência de "ótimo" quando
-  # alguma formulação de fato provou a otimalidade -- caso contrário, não há valor para
-  # afirmar como ótimo, e a linha de referência é simplesmente omitida.
   optimal_by_instance = (
     df[df["status"] == "optimal"].dropna(subset=["max_frequency"])
       .groupby("instance")["max_frequency"].min()
@@ -95,9 +76,6 @@ def plot_convergence(results_dir, figures_dir, instances, df):
       dual = hist[hist["dualbound_maxfreq"].abs() < _BOUND_SENTINEL]
       if lb_floor is not None:
         above_floor = dual[dual["dualbound_maxfreq"] >= lb_floor]
-        # Só aplica o corte se ainda sobrarem >= 2 pontos -- com só 1 ponto (ou 0), a linha
-        # fica invisível, e é melhor mostrar o valor frouxo do que não mostrar nada (casos
-        # de histórico muito esparso, ex.: instâncias resolvidas em poucos nós).
         if len(above_floor) >= 2:
           dual = above_floor
       primal = hist[hist["primalbound_maxfreq"].abs() < _BOUND_SENTINEL]
@@ -114,8 +92,6 @@ def plot_convergence(results_dir, figures_dir, instances, df):
     ax.set_title(f"Convergência dos limitantes – {instance}")
     ax.grid(alpha=0.3)
 
-    # Linhas de referência (ótimo comprovado e limitante trivial), com o valor escrito à
-    # direita -- o mesmo recurso usado nas Figuras 2/3 do relatório final.
     x_right = ax.get_xlim()[1]
     if optimal is not None:
       ax.axhline(optimal, color="gray", lw=0.8, ls=":")
